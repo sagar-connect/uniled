@@ -12,7 +12,6 @@ import voluptuous as vol
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
     ATTR_COLOR_MODE,
-    ATTR_COLOR_TEMP,
     ATTR_COLOR_TEMP_KELVIN,
     ATTR_EFFECT,
     ATTR_RGB_COLOR,
@@ -175,8 +174,7 @@ class UniledLightEntity(
             self._attr_supported_color_modes = {ColorMode.RGB}
             self._attr_color_mode = ColorMode.RGB
         elif (
-            self.channel.has(ATTR_COLOR_TEMP)
-            or self.channel.has(ATTR_COLOR_TEMP_KELVIN)
+            self.channel.has(ATTR_COLOR_TEMP_KELVIN)
             or self.channel.has(ATTR_UL_CCT_COLOR)
         ):
             self._attr_supported_color_modes = {ColorMode.COLOR_TEMP}
@@ -231,9 +229,6 @@ class UniledLightEntity(
 
     @property
     def color_temp(self) -> int | None:
-        """Return the mired value of this light."""
-        if self.channel.has(ATTR_COLOR_TEMP):
-            return self.channel.get(ATTR_COLOR_TEMP)
         return color_temperature_kelvin_to_mired(self.color_temp_kelvin)
 
     @property
@@ -261,10 +256,6 @@ class UniledLightEntity(
                     self.max_color_temp_kelvin,
                 )
             return kelvin
-
-        if self.channel.has(ATTR_COLOR_TEMP):
-            return color_temperature_mired_to_kelvin(self.channel.get(ATTR_COLOR_TEMP))
-
         return self._attr_color_temp_kelvin
 
     @property
@@ -368,7 +359,6 @@ class UniledLightEntity(
             # Process any color temperature changes here to do a kelvin
             # to cold, warm and brightness conversion first etc.
             #
-            mireds = kwargs.pop(ATTR_COLOR_TEMP, None)
             if (kelvin := kwargs.pop(ATTR_COLOR_TEMP_KELVIN, None)) is not None:
                 if self.channel.has(ATTR_COLOR_TEMP_KELVIN):
                     success = await self.device.async_set_state(
@@ -385,11 +375,6 @@ class UniledLightEntity(
                     success = await self.device.async_set_state(
                         self.channel, ATTR_UL_CCT_COLOR, (cold, warm, level, kelvin)
                     )
-                elif self.channel.has(ATTR_COLOR_TEMP):
-                    if mireds is not None:
-                        await self.device.async_set_state(
-                            self.channel, ATTR_COLOR_TEMP, mireds
-                        )
 
             # Process any other commands
             #
